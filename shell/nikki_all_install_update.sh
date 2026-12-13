@@ -12,7 +12,6 @@
 #   DOWNLOAD_ROUNDS=3        失败后从直连重新开始的轮数（固定最多三轮）
 #   MIPS_FLOAT=auto          MIPS 可覆盖为 softfloat 或 hardfloat
 #   KEEP_BACKUP_ON_SUCCESS=1 成功后保留事务备份（默认清理）
-#   NIKKI_DISABLE_LIVE_INPUT=1 禁用手动多选菜单逐键刷新，改用回车确认
 #   NIKKI_DETAIL=1            展开全部详细流程输出（默认只显示关键步骤）
 #
 # 非交互示例：
@@ -23,7 +22,7 @@
 
 set -u
 
-SCRIPT_VERSION="3.7.0-opt10"
+SCRIPT_VERSION="3.7.0-opt11"
 ACTION=""; CLI_ACTION=""; MAIN_CHOICE=""; WORKFLOW_MODE="命令行维护"
 ENVIRONMENT_READY=0; PKG_INDEX_READY=0; NIKKI_FEED_READY=0; NIKKI_FEED_ATTEMPTED=0; STATUS_SCAN_READY=0
 NIKKI_FEED_ORIGINAL_ANY=0; NIKKI_FEED_ADDED_SESSION=0; NIKKI_FEED_EXIT_PROMPTED=0
@@ -2150,7 +2149,7 @@ configure_existing_reinstall_plan() {
 }
 
 configure_full_auto_plan() {
-	# 完整维护 2-4 是明确选择的既定方案：与手动维护相同，强制安装/更新全部方案项目。
+	# 完整维护 2-4 是明确选择的既定方案：强制安装/更新全部方案项目。
 	AUTO_UPGRADE_ONLY=0; FORCE_MAINTENANCE=1; FORCE_NIKKI_REINSTALL=1
 	CORE_SWITCH_ONLY=0; COMPONENT_ONLY=0; COMPONENT_ONLY_KIND=""
 	ACTION="$1"
@@ -2247,35 +2246,6 @@ manual_record_sha() {
 	mrs_rest="${1#*|}"
 	[ "$mrs_rest" != "$1" ] || return 0
 	printf '%s\n' "${mrs_rest%%|*}"
-}
-
-manual_record_size() {
-	mrz_rest="${1#*|}"; mrz_rest="${mrz_rest#*|}"
-	[ "$mrz_rest" != "$1" ] || return 0
-	printf '%s\n' "${mrz_rest%%|*}"
-}
-
-manual_size_label() {
-	msl_size="$(manual_record_size "$1")"
-	msl_fallback="$2"
-	case "$msl_size" in
-		""|*[!0-9]*) printf '%s\n' "$msl_fallback" ;;
-		*) awk -v bytes="$msl_size" 'BEGIN{printf "%.2f MiB\n",bytes/1048576}' ;;
-	esac
-}
-
-manual_mark() {
-	if [ "$1" -eq 1 ]; then printf '%b' "${B}${G}[✔]${N}"
-	else printf '%b' "${B}${C}[ ]${N}"; fi
-}
-
-manual_option() {
-	mo_selected="$1"; mo_text="$2"; mo_detail="${3:-}"
-	if [ "$mo_selected" -eq 1 ]; then
-		say "  $(manual_mark 1) ${B}${G}${mo_text}${N}${mo_detail}"
-	else
-		say "  $(manual_mark 0) ${B}${C}${mo_text}${N}${mo_detail}"
-	fi
 }
 
 manual_checksum_matches() {
@@ -2560,302 +2530,6 @@ print_main_status_overview() {
 	menu_line "================================================"
 }
 
-manual_geox_line() {
-	mgl_label="$1"; mgl_local="$2"; mgl_record="$3"
-	if [ ! -s "$RUN_DIR/$mgl_local" ]; then
-		printf '%b\n' "${mgl_label}：${B}${R}未安装${N}；最新 ${M}${MS_GEOX_DATE}${N}"
-	elif manual_checksum_matches "$RUN_DIR/$mgl_local" "$mgl_record"; then
-		printf '%b\n' "${mgl_label}：已安装，当前 ${C}$(file_date "$RUN_DIR/$mgl_local")${N}，${G}已最新${N}"
-	else
-		printf '%b\n' "${mgl_label}：已安装，当前 ${C}$(file_date "$RUN_DIR/$mgl_local")${N}，可更新至 ${M}${MS_GEOX_DATE}${N}"
-	fi
-}
-
-manual_model_status() {
-	if [ ! -s "$MODEL_PATH" ]; then printf '%b\n' "LightGBM ${B}${R}未安装${N}"; return 0; fi
-	mms_label="$(state_get MODEL)"; mms_record=""
-	case "$mms_label" in *large*) mms_record="$MS_MODEL_LARGE_RECORD" ;; *middle*) mms_record="$MS_MODEL_MIDDLE_RECORD" ;; *small*|*轻量*) mms_record="$MS_MODEL_SMALL_RECORD" ;; esac
-	if [ -z "$mms_label" ]; then
-		if manual_checksum_matches "$MODEL_PATH" "$MS_MODEL_LARGE_RECORD"; then mms_label='Model-large（大型版）'; mms_record="$MS_MODEL_LARGE_RECORD"
-		elif manual_checksum_matches "$MODEL_PATH" "$MS_MODEL_MIDDLE_RECORD"; then mms_label='Model-middle（中型版）'; mms_record="$MS_MODEL_MIDDLE_RECORD"
-		elif manual_checksum_matches "$MODEL_PATH" "$MS_MODEL_SMALL_RECORD"; then mms_label='Model-small（轻量版）'; mms_record="$MS_MODEL_SMALL_RECORD"
-		else mms_label='型号未知'; fi
-	fi
-	if [ -n "$mms_record" ] && manual_checksum_matches "$MODEL_PATH" "$mms_record"; then
-		printf '%b\n' "LightGBM 已安装，当前 ${C}${mms_label}${N}，${G}已最新${N}"
-	else
-		printf '%b\n' "LightGBM 已安装，当前 ${C}${mms_label}${N}，${M}可更新或重新校验${N}"
-	fi
-}
-
-manual_batch_render() {
-	say ""
-	menu_line "================ 手动维护｜一次选完，统一执行 ================"
-	print_nikki_maintenance_status
-	if pkg_is_installed nikki; then
-		manual_option "$MB_NIKKI" "1）更新/维护 Nikki（分别检查主体、LuCI、简体中文包）"
-	else
-		manual_option "$MB_NIKKI" "1）首次安装 Nikki 套件（主体 + LuCI + 简体中文包）"
-	fi
-	say ""
-	if core_is_installed; then
-		mbr_cv="$(core_installed_version)"; mbr_ck="$(core_kind_label "$(core_installed_kind "$mbr_cv")")"
-		say "${B}${Y}内核：${N}已安装 ${mbr_ck}内核，当前版本 $(paint_current "$mbr_cv")"
-	else
-		say "${B}${Y}内核：${N}$(paint_missing '未安装')"
-	fi
-	manual_option "$MB_CORE_SMART" "2）Smart 内核" "；最新 $(paint_latest "$(manual_record_name "$MS_SMART_RECORD")")"
-	manual_option "$MB_CORE_ALPHA" "3）Dev 开发预览版内核" "；最新 $(paint_latest "$(manual_record_name "$MS_ALPHA_RECORD")")"
-	manual_option "$MB_CORE_STABLE" "4）稳定版内核" "；最新 $(paint_latest "$(manual_record_name "$MS_STABLE_RECORD")")"
-	say "${B}${Y}     可不选内核：跳过 Nikki 时保留当前内核；维护 Nikki 时由其依赖提供默认 mihomo-meta。${N}"
-	say ""
-	[ -n "${MS_MODEL_STATUS:-}" ] || MS_MODEL_STATUS="$(manual_model_status)"
-	say "${B}${Y}${MS_MODEL_STATUS}；当前内核为 Smart 或选择 2）Smart 内核时可选${N}"
-	manual_option "$MB_MODEL_AUTO" "5）自动选择 LightGBM 模型" "${B}${Y}（按性能与可用空间匹配）${N}"
-	manual_option "$MB_MODEL_LARGE" "6）大型模型（Model-large.bin）" "，约 $(paint_size "$(manual_size_label "$MS_MODEL_LARGE_RECORD" '20.4 MiB')")"
-	manual_option "$MB_MODEL_MIDDLE" "7）中型模型（Model-middle.bin）" "，约 $(paint_size "$(manual_size_label "$MS_MODEL_MIDDLE_RECORD" '10.6 MiB')")"
-	manual_option "$MB_MODEL_SMALL" "8）轻量模型（Model.bin）" "，约 $(paint_size "$(manual_size_label "$MS_MODEL_SMALL_RECORD" '7.47 MiB')")"
-	say ""
-	say "${B}${Y}GeoX 数据库状态：${N}"
-	[ -n "${MS_GEOSITE_STATUS:-}" ] || MS_GEOSITE_STATUS="$(manual_geox_line geosite GeoSite.dat "$MS_GEOSITE_RECORD")"
-	[ -n "${MS_GEOIP_STATUS:-}" ] || MS_GEOIP_STATUS="$(manual_geox_line geoip GeoIP.dat "$MS_GEOIP_RECORD")"
-	[ -n "${MS_MMDB_STATUS:-}" ] || MS_MMDB_STATUS="$(manual_geox_line mmdb Country.mmdb "$MS_MMDB_RECORD")"
-	[ -n "${MS_ASN_STATUS:-}" ] || MS_ASN_STATUS="$(manual_geox_line asn ASN.mmdb "$MS_ASN_RECORD")"
-	say "  $MS_GEOSITE_STATUS"
-	say "  $MS_GEOIP_STATUS"
-	say "  $MS_MMDB_STATUS"
-	say "  $MS_ASN_STATUS"
-	manual_option "$MB_GEOX" "9）更新 GeoX 全套数据库"
-	say ""
-	if zashboard_is_installed; then
-		mbr_zv="$(zashboard_installed_version)"
-		case "$mbr_zv" in "$MS_ZASH_TAG"*) mbr_zs="${B}${G}已最新${N}" ;; *) mbr_zs="可更新至 $(paint_latest "$MS_ZASH_TAG")" ;; esac
-		say "${B}${Y}Zashboard：${N}已安装，当前 $(paint_current "$mbr_zv")，${mbr_zs}"
-	else
-		say "${B}${Y}Zashboard：${N}$(paint_missing '未安装')；最新 $(paint_latest "$MS_ZASH_TAG")"
-	fi
-	manual_option "$MB_ZASH_FULL" "10）完整版（dist.zip，全部内置字体）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_FULL_RECORD" '未知')")"
-	manual_option "$MB_ZASH_NOFONTS" "11）无字体版（dist-no-fonts.zip）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_NOFONTS_RECORD" '未知')")"
-	manual_option "$MB_ZASH_CDN" "12）CDN 字体版（dist-cdn-fonts.zip）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_CDN_RECORD" '未知')")"
-	manual_option "$MB_ZASH_FIRA" "13）FiraSans 字体版（dist-firasans-only.zip）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_FIRA_RECORD" '未知')")"
-	manual_option "$MB_ZASH_MI" "14）MiSans 字体版（dist-misans-only.zip）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_MI_RECORD" '未知')")"
-	manual_option "$MB_ZASH_PING" "15）PingFang 字体版（dist-pingfang-only.zip）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_PING_RECORD" '未知')")"
-	manual_option "$MB_ZASH_SARASA" "16）Sarasa 字体版（dist-sarasa-only.zip）" "，约 $(paint_size "$(manual_size_label "$MS_ZASH_SARASA_RECORD" '未知')")"
-	say ""
-	say "${B}${Y}YAML rule-set：只更新已配置项目${N}"
-	if [ "${MS_RULESET_COUNT:-0}" -gt 0 ]; then
-		say "  rule-set：当前 YAML 已配置 $(paint_current "$MS_RULESET_COUNT") 项 HTTP provider"
-	else
-		say "  rule-set：$(paint_missing '未配置') HTTP provider；选择后也不会创建新规则集"
-	fi
-	manual_option "$MB_RULESET" "17）更新 rule-set 规则集（如有）"
-	say "${B}${Y}     未配置的 rule-provider 不会创建，直接跳过。${N}"
-	say ""
-	say "${B}${Y}返回${N}"
-	manual_option "$MB_RETURN" "0）返回主菜单（必须单独选择）"
-	menu_line "======================================================"
-	say "${B}${Y}输入多个编号时用空格或英文逗号分隔，例如：1 2 5 9 10 17${N}"
-	say "${B}${G}支持的终端会在输入过程中即时变色并显示 [✔]；按回车后统一校验。${N}"
-}
-
-manual_batch_reset() {
-	MB_NIKKI=0; MB_CORE_SMART=0; MB_CORE_ALPHA=0; MB_CORE_STABLE=0
-	MB_MODEL_AUTO=0; MB_MODEL_LARGE=0; MB_MODEL_MIDDLE=0; MB_MODEL_SMALL=0
-	MB_GEOX=0; MB_ZASH_FULL=0; MB_ZASH_NOFONTS=0; MB_ZASH_CDN=0
-	MB_ZASH_FIRA=0; MB_ZASH_MI=0; MB_ZASH_PING=0; MB_ZASH_SARASA=0
-	MB_RULESET=0; MB_RETURN=0
-}
-
-manual_batch_parse() {
-	manual_batch_reset
-	mbp_input="$(printf '%s' "$1" | tr ',' ' ')"
-	[ -n "$mbp_input" ] || { warn "未选择任何项目"; return 1; }
-	for mbp_code in $mbp_input; do
-		case "$mbp_code" in
-			0) MB_RETURN=1 ;; 1) MB_NIKKI=1 ;; 2) MB_CORE_SMART=1 ;; 3) MB_CORE_ALPHA=1 ;; 4) MB_CORE_STABLE=1 ;;
-			5) MB_MODEL_AUTO=1 ;; 6) MB_MODEL_LARGE=1 ;; 7) MB_MODEL_MIDDLE=1 ;; 8) MB_MODEL_SMALL=1 ;; 9) MB_GEOX=1 ;;
-			10) MB_ZASH_FULL=1 ;; 11) MB_ZASH_NOFONTS=1 ;; 12) MB_ZASH_CDN=1 ;; 13) MB_ZASH_FIRA=1 ;;
-			14) MB_ZASH_MI=1 ;; 15) MB_ZASH_PING=1 ;; 16) MB_ZASH_SARASA=1 ;;
-			17) MB_RULESET=1 ;;
-			*) warn "无效编号：$mbp_code"; return 1 ;;
-		esac
-	done
-	mbp_core_count=$((MB_CORE_SMART + MB_CORE_ALPHA + MB_CORE_STABLE))
-	mbp_model_count=$((MB_MODEL_AUTO + MB_MODEL_LARGE + MB_MODEL_MIDDLE + MB_MODEL_SMALL))
-	mbp_zash_count=$((MB_ZASH_FULL + MB_ZASH_NOFONTS + MB_ZASH_CDN + MB_ZASH_FIRA + MB_ZASH_MI + MB_ZASH_PING + MB_ZASH_SARASA))
-	mbp_action_count=$((MB_NIKKI + mbp_core_count + mbp_model_count + MB_GEOX + mbp_zash_count + MB_RULESET))
-	if [ "$MB_RETURN" -eq 1 ]; then
-		[ "$mbp_action_count" -eq 0 ] || { warn "0）返回主菜单不能与其他项目同时选择"; return 1; }
-		return 0
-	fi
-	[ "$mbp_action_count" -gt 0 ] || { warn "请至少选择一个维护项目，或单独输入 0 返回主菜单"; return 1; }
-	[ "$mbp_core_count" -le 1 ] || { warn "Smart、Dev、稳定版内核只能三选一"; return 1; }
-	[ "$mbp_model_count" -le 1 ] || { warn "LightGBM 模型只能选择一种"; return 1; }
-	[ "$mbp_zash_count" -le 1 ] || { warn "Zashboard 发行版本只能选择一种"; return 1; }
-	if [ "$MB_INSTALLED" -ne 1 ] && [ "$MB_NIKKI" -ne 1 ]; then warn "Nikki $(paint_missing '未安装')，本次必须选择 1）Nikki 插件主体"; return 1; fi
-	if ! core_is_installed && [ "$mbp_core_count" -eq 0 ] && [ "$MB_NIKKI" -ne 1 ]; then
-		warn "内核$(paint_missing '未安装')：请选择 2-4 中的一种内核，或同时选择 1）Nikki 由其依赖安装默认 mihomo-meta"
-		return 1
-	fi
-	if [ "$mbp_model_count" -gt 0 ] && [ "$MB_CORE_SMART" -ne 1 ]; then
-		mbp_current_smart=0
-		if [ "$mbp_core_count" -eq 0 ] && core_is_installed; then
-			mbp_current_version="$(core_installed_version)"
-			[ "$(core_installed_kind "$mbp_current_version")" != smart ] || mbp_current_smart=1
-		fi
-		[ "$mbp_current_smart" -eq 1 ] || { warn "LightGBM 仅能在保留当前 Smart 内核或选择 2）Smart 内核时维护"; return 1; }
-	fi
-	if [ "$MB_CORE_SMART" -eq 1 ] && [ ! -s "$MODEL_PATH" ] && [ "$mbp_model_count" -eq 0 ]; then warn "首次选择 Smart 内核且当前无模型，必须在 5-8 中选择一种 LightGBM 模型"; return 1; fi
-	return 0
-}
-
-manual_batch_print_selection() {
-	say ""
-	menu_line "================ 已选择的维护计划 ================"
-	if [ "$MB_NIKKI" -eq 1 ]; then menu_line "  [已选] Nikki：安装、更新或修复"; else say "  - Nikki：跳过，保留当前版本"; fi
-	if [ "$MB_CORE_SMART" -eq 1 ]; then menu_line "  [已选] 内核：Smart"
-	elif [ "$MB_CORE_ALPHA" -eq 1 ]; then menu_line "  [已选] 内核：Dev 开发预览版"
-	elif [ "$MB_CORE_STABLE" -eq 1 ]; then menu_line "  [已选] 内核：稳定版"
-	elif [ "$MB_NIKKI" -eq 1 ]; then say "  - 内核：未指定，随 Nikki 依赖安装/更新默认稳定版 mihomo-meta"
-	else say "  - 内核：跳过，保留当前版本"; fi
-	if [ "$MB_MODEL_AUTO" -eq 1 ]; then menu_line "  [已选] LightGBM：自动选择"
-	elif [ "$MB_MODEL_LARGE" -eq 1 ]; then menu_line "  [已选] LightGBM：大型模型"
-	elif [ "$MB_MODEL_MIDDLE" -eq 1 ]; then menu_line "  [已选] LightGBM：中型模型"
-	elif [ "$MB_MODEL_SMALL" -eq 1 ]; then menu_line "  [已选] LightGBM：轻量模型"
-	elif [ "$MB_CORE_SMART" -eq 1 ]; then say "  - LightGBM：跳过，保留当前模型"; fi
-	if [ "$MB_GEOX" -eq 1 ]; then menu_line "  [已选] GeoX：更新整套数据库"; else say "  - GeoX：跳过，保留当前数据库"; fi
-	if [ "$MB_ZASH_FULL" -eq 1 ]; then menu_line "  [已选] Zashboard：完整版"
-	elif [ "$MB_ZASH_NOFONTS" -eq 1 ]; then menu_line "  [已选] Zashboard：无字体版"
-	elif [ "$MB_ZASH_CDN" -eq 1 ]; then menu_line "  [已选] Zashboard：CDN 字体版"
-	elif [ "$MB_ZASH_FIRA" -eq 1 ]; then menu_line "  [已选] Zashboard：FiraSans"
-	elif [ "$MB_ZASH_MI" -eq 1 ]; then menu_line "  [已选] Zashboard：MiSans"
-	elif [ "$MB_ZASH_PING" -eq 1 ]; then menu_line "  [已选] Zashboard：PingFang"
-	elif [ "$MB_ZASH_SARASA" -eq 1 ]; then menu_line "  [已选] Zashboard：Sarasa"
-	else say "  - Zashboard：跳过，保留当前面板"; fi
-	if [ "$MB_RULESET" -eq 1 ]; then menu_line "  [已选] YAML：刷新现有 rule-set"; else say "  - YAML/rule-set：跳过"; fi
-	menu_line "=================================================="
-}
-
-manual_batch_apply() {
-	CORE_SWITCH_ONLY=0
-	COMPONENT_ONLY=0
-	COMPONENT_ONLY_KIND=""
-	WORKFLOW_MODE="手动维护：按已确认选择强制执行"
-	AUTO_UPGRADE_ONLY=0; FORCE_MAINTENANCE=1; FORCE_NIKKI_REINSTALL="$MB_NIKKI"
-	if [ "$MB_NIKKI" -eq 1 ]; then NIKKI_UPDATE_CHOICE=update; else NIKKI_UPDATE_CHOICE=skip; fi
-	if [ "$MB_CORE_SMART" -eq 1 ]; then ACTION=smart
-	elif [ "$MB_CORE_ALPHA" -eq 1 ]; then ACTION=alpha
-	elif [ "$MB_CORE_STABLE" -eq 1 ]; then ACTION=stable
-	else ACTION=skip; fi
-	LGBM_SET=1
-	if [ "$MB_MODEL_AUTO" -eq 1 ]; then LGBM_CHOICE=auto
-	elif [ "$MB_MODEL_LARGE" -eq 1 ]; then LGBM_CHOICE=large
-	elif [ "$MB_MODEL_MIDDLE" -eq 1 ]; then LGBM_CHOICE=middle
-	elif [ "$MB_MODEL_SMALL" -eq 1 ]; then LGBM_CHOICE=small
-	else LGBM_CHOICE=skip; fi
-	if [ "$LGBM_CHOICE" = skip ]; then MODEL_MAINTAIN=0; else MODEL_MAINTAIN=1; fi
-	if [ "$MB_GEOX" -eq 1 ]; then GEOX_CHOICE=update; else GEOX_CHOICE=skip; fi
-	ZASH_CHOICE=update
-	if [ "$MB_ZASH_FULL" -eq 1 ]; then set_zashboard_variant dist.zip
-	elif [ "$MB_ZASH_NOFONTS" -eq 1 ]; then set_zashboard_variant dist-no-fonts.zip
-	elif [ "$MB_ZASH_CDN" -eq 1 ]; then set_zashboard_variant dist-cdn-fonts.zip
-	elif [ "$MB_ZASH_FIRA" -eq 1 ]; then set_zashboard_variant dist-firasans-only.zip
-	elif [ "$MB_ZASH_MI" -eq 1 ]; then set_zashboard_variant dist-misans-only.zip
-	elif [ "$MB_ZASH_PING" -eq 1 ]; then set_zashboard_variant dist-pingfang-only.zip
-	elif [ "$MB_ZASH_SARASA" -eq 1 ]; then set_zashboard_variant dist-sarasa-only.zip
-	else ZASH_CHOICE=skip; fi
-	if [ "$MB_RULESET" -eq 1 ]; then RULESET_CHOICE=update; else RULESET_CHOICE=skip; fi
-}
-
-manual_batch_preview() {
-	manual_batch_reset
-	mbv_input="$(printf '%s' "$1" | tr ',' ' ')"
-	for mbv_code in $mbv_input; do
-		case "$mbv_code" in
-			0) MB_RETURN=1 ;; 1) MB_NIKKI=1 ;; 2) MB_CORE_SMART=1 ;; 3) MB_CORE_ALPHA=1 ;; 4) MB_CORE_STABLE=1 ;;
-			5) MB_MODEL_AUTO=1 ;; 6) MB_MODEL_LARGE=1 ;; 7) MB_MODEL_MIDDLE=1 ;; 8) MB_MODEL_SMALL=1 ;; 9) MB_GEOX=1 ;;
-			10) MB_ZASH_FULL=1 ;; 11) MB_ZASH_NOFONTS=1 ;; 12) MB_ZASH_CDN=1 ;; 13) MB_ZASH_FIRA=1 ;;
-			14) MB_ZASH_MI=1 ;; 15) MB_ZASH_PING=1 ;; 16) MB_ZASH_SARASA=1 ;;
-			17) MB_RULESET=1 ;;
-		esac
-	done
-}
-
-manual_live_input_supported() {
-	[ "${NIKKI_DISABLE_LIVE_INPUT:-0}" != 1 ] || return 1
-	[ -c /dev/tty ] && ( : </dev/tty ) 2>/dev/null || return 1
-	command -v stty >/dev/null 2>&1 || return 1
-	# dash 等 read 不支持 -n；在短管道的子 shell 中探测，绝不占用用户输入。
-	# shellcheck disable=SC3045,SC2034
-	printf x | ( IFS= read -r -n 1 mlis_char ) >/dev/null 2>&1
-}
-
-manual_batch_read_selection() {
-	USER_INPUT=""
-	if ! manual_live_input_supported; then
-		manual_batch_render
-		prompt '>>> 请一次性输入全部编号并按回车：'
-		read_user_input
-		return $?
-	fi
-	TTY_STTY_STATE="$(stty -g </dev/tty 2>/dev/null || true)"
-	[ -n "$TTY_STTY_STATE" ] || {
-		manual_batch_render
-		prompt '>>> 请一次性输入全部编号并按回车：'
-		read_user_input
-		return $?
-	}
-	stty -echo -icanon min 1 time 0 </dev/tty || { TTY_STTY_STATE=""; return 1; }
-	TTY_RAW_ACTIVE=1
-	mbr_buffer=""; mbr_bs="$(printf '\010')"; mbr_del="$(printf '\177')"; mbr_ctrl_u="$(printf '\025')"
-	while :; do
-		manual_batch_preview "$mbr_buffer"
-		printf '\033[2J\033[H'
-		manual_batch_render
-		prompt ">>> 当前输入：${mbr_buffer}"
-		mbr_char=""
-		# shellcheck disable=SC3045
-		IFS= read -r -n 1 mbr_char </dev/tty || true
-		case "$mbr_char" in
-			"") break ;;
-			"$mbr_bs"|"$mbr_del") [ -z "$mbr_buffer" ] || mbr_buffer="${mbr_buffer%?}" ;;
-			"$mbr_ctrl_u") mbr_buffer="" ;;
-			[0-9]|','|' ') mbr_buffer="${mbr_buffer}${mbr_char}" ;;
-			*) printf '\a' ;;
-		esac
-	done
-	restore_tty
-	printf '\n'
-	USER_INPUT="$mbr_buffer"
-	return 0
-}
-
-manual_batch_menu() {
-	MB_INSTALLED="$1"
-	# 每次从主菜单进入都清空上轮勾选，避免确认过的计划被再次执行。
-	manual_batch_reset
-	[ "$STATUS_SCAN_READY" -eq 1 ] || manual_status_scan "$MB_INSTALLED"
-	while :; do
-		manual_batch_read_selection || fatal "无法读取手动维护选择"
-		manual_batch_parse "$USER_INPUT" || continue
-		if [ "$MB_RETURN" -eq 1 ]; then MANUAL_BATCH_CHOICE=main; return 0; fi
-		# 输入完成后重绘一次，所选项目会显示绿色 [✔]，再统一确认。
-		manual_batch_render
-		manual_batch_print_selection
-		menu_line "  1）是，确认以上选择并一键执行"
-		menu_line "  2）否，返回选择界面重新调整"
-		menu_line "  0）取消并直接返回主菜单"
-		prompt '>>> 请确认 [1-2/0]：'
-		read_user_input || fatal "无法读取维护计划确认"
-		case "$USER_INPUT" in
-			1) manual_batch_apply; MANUAL_BATCH_CHOICE=execute; return 0 ;;
-			2) continue ;;
-			0) MANUAL_BATCH_CHOICE=main; return 0 ;;
-			*) warn "无效确认选项，将返回选择界面" ;;
-		esac
-	done
-}
-
 main_menu() {
 	mm_installed="$1"
 	print_main_status_overview "$mm_installed"
@@ -2863,20 +2537,18 @@ main_menu() {
 		say ""
 		menu_line "================ Nikki 全方位维护 ================"
 		menu_line "  1）自动维护｜选择预设方案，一键执行"
-		menu_line "  2）手动维护｜自由多选组件与版本，统一执行"
-		menu_line "  3）备份与恢复｜仅处理 Nikki 插件设置"
-		menu_line "  4）卸载重置｜完整卸载，或仅删除 Nikki 官方软件源"
-		menu_line "  5）退出脚本"
+		menu_line "  2）备份与恢复｜仅处理 Nikki 插件设置"
+		menu_line "  3）卸载重置｜完整卸载，或仅删除 Nikki 官方软件源"
+		menu_line "  4）退出脚本"
 		if [ "$DETAIL_OUTPUT" = 1 ]; then say "${B}${Y}日志模式：详细流程（可重新执行脚本时去掉 --verbose 恢复简洁输出）${N}"; else say "${B}${Y}日志模式：关键步骤（需要完整过程时使用 --verbose）${N}"; fi
 		menu_line "================================================"
-		prompt '>>> 请手动选择 [1-5]：'
+		prompt '>>> 请选择 [1-4]：'
 		read_user_input || fatal "无法读取主菜单选项"
 		case "$USER_INPUT" in
 			1) MAIN_CHOICE="auto"; return 0 ;;
-			2) MAIN_CHOICE="manual"; return 0 ;;
-			3) MAIN_CHOICE="backup"; return 0 ;;
-			4) MAIN_CHOICE="uninstall"; return 0 ;;
-			5) MAIN_CHOICE="exit"; return 0 ;;
+			2) MAIN_CHOICE="backup"; return 0 ;;
+			3) MAIN_CHOICE="uninstall"; return 0 ;;
+			4) MAIN_CHOICE="exit"; return 0 ;;
 			*) warn "无效选项，请重新输入" ;;
 		esac
 	done
@@ -3618,7 +3290,7 @@ run_update_workflow() {
 }
 
 reset_menu_plan() {
-	ACTION=""; MAIN_CHOICE=""; AUTO_CHOICE=""; MANUAL_BATCH_CHOICE=""; UNINSTALL_RESET_CHOICE=""
+	ACTION=""; MAIN_CHOICE=""; AUTO_CHOICE=""; UNINSTALL_RESET_CHOICE=""
 	NIKKI_UPDATE_CHOICE=update; LGBM_CHOICE=auto; LGBM_SET=0; MODEL_MAINTAIN=0
 	GEOX_CHOICE=update; ZASH_CHOICE=update; ZASH_ASSET=dist.zip; ZASH_VARIANT_LABEL=full
 	RULESET_CHOICE=skip
@@ -3695,8 +3367,7 @@ main() {
 			elif [ "$COMPONENT_ONLY" -eq 1 ]; then info "前置环境检查已通过；将仅维护已选择的单项组件，随后直接显示当前维护结果"
 			else info "前置环境检查已通过；将自动执行 Nikki、组件及已有 YAML 关联资源维护，无需再次人工选择"; fi
 		else
-			manual_batch_menu "$mm_installed"
-			[ "$MANUAL_BATCH_CHOICE" != main ] || continue
+			continue
 		fi
 
 		if [ "$CORE_SWITCH_ONLY" -eq 1 ]; then ruw_command=run_core_switch_workflow
