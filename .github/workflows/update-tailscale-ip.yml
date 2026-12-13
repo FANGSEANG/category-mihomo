@@ -2,7 +2,7 @@ name: Update Tailscale STUN IP
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 0 * * *'
   push:
     paths:
       - '.github/workflows/update-tailscale-ip.yml'
