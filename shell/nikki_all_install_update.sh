@@ -23,7 +23,7 @@
 
 set -u
 
-SCRIPT_VERSION="3.7.0-opt9"
+SCRIPT_VERSION="3.7.0-opt10"
 ACTION=""; CLI_ACTION=""; MAIN_CHOICE=""; WORKFLOW_MODE="命令行维护"
 ENVIRONMENT_READY=0; PKG_INDEX_READY=0; NIKKI_FEED_READY=0; NIKKI_FEED_ATTEMPTED=0; STATUS_SCAN_READY=0
 NIKKI_FEED_ORIGINAL_ANY=0; NIKKI_FEED_ADDED_SESSION=0; NIKKI_FEED_EXIT_PROMPTED=0
@@ -47,6 +47,8 @@ GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 # GitHub API 与 Raw/Release 分开选择反代；保留环境变量自定义能力。
 GITHUB_PROXIES="${GITHUB_PROXIES:-https://gh-proxy.com/ https://ghfast.top/ https://gh-proxy.org/}"
 GITHUB_API_PROXIES="${GITHUB_API_PROXIES:-https://gh-proxy.com/ https://gh-proxy.org/}"
+# 仅在本次进程内记录成功节点和快速失败节点；后续轮次仍可重试。
+API_PROXY_LAST=""; API_PROXY_SKIP=""; FILE_PROXY_LAST=""; FILE_PROXY_SKIP=""
 
 NIKKI_REPO="nikkinikki-org/OpenWrt-nikki"; CORE_PATH="/usr/bin/mihomo"; NIKKI_INIT="/etc/init.d/nikki"
 NIKKI_APK_KEY="/etc/apk/keys/nikki.pem"; NIKKI_DIR="/etc/nikki"; RUN_DIR="/etc/nikki/run"
@@ -451,6 +453,7 @@ apply_proxy() {
 
 fetch_once() {
 	fo_url="$1"; fo_out="$2"
+	FO_HTTP=000; FO_RC=0
 	rm -f -- "$fo_out"
 	if [ "$DOWNLOADER" = "curl" ]; then
 		fo_headers=""
@@ -458,14 +461,15 @@ fetch_once() {
 			case "$fo_url" in https://api.github.com/*) fo_headers="Authorization: Bearer ${GITHUB_TOKEN}" ;; esac
 		fi
 		if [ -n "$fo_headers" ]; then
-			curl --fail --location --silent --show-error --connect-timeout 10 --max-time "$DOWNLOAD_MAX_TIME" \
+			FO_HTTP="$(curl --fail --location --silent --show-error --connect-timeout 10 --max-time "$DOWNLOAD_MAX_TIME" \
 				--speed-limit "$((DIRECT_MIN_KBPS * 1024))" --speed-time "$DIRECT_SLOW_TIME" \
-				--user-agent "Nikki-All-Updater/${SCRIPT_VERSION}" --header "$fo_headers" --output "$fo_out" "$fo_url"
+				--user-agent "Nikki-All-Updater/${SCRIPT_VERSION}" --header "$fo_headers" --write-out '%{http_code}' --output "$fo_out" "$fo_url")" || FO_RC=$?
 		else
-			curl --fail --location --silent --show-error --connect-timeout 10 --max-time "$DOWNLOAD_MAX_TIME" \
+			FO_HTTP="$(curl --fail --location --silent --show-error --connect-timeout 10 --max-time "$DOWNLOAD_MAX_TIME" \
 				--speed-limit "$((DIRECT_MIN_KBPS * 1024))" --speed-time "$DIRECT_SLOW_TIME" \
-				--user-agent "Nikki-All-Updater/${SCRIPT_VERSION}" --output "$fo_out" "$fo_url"
+				--user-agent "Nikki-All-Updater/${SCRIPT_VERSION}" --write-out '%{http_code}' --output "$fo_out" "$fo_url")" || FO_RC=$?
 		fi
+		return "$FO_RC"
 	else
 		# wget 没有 curl 的 --speed-limit；用轻量看门狗统一实现低速和总超时切换。
 		wget -T 10 -q -O "$fo_out" "$fo_url" &
@@ -513,46 +517,66 @@ plausible_file() {
 }
 
 fetch_method_retry() {
-	# 每个下载方式最多尝试三次；两次失败之间等待 2 秒，再切换下一个方式。
 	fmr_url="$1"; fmr_out="$2"; fmr_kind="$3"; fmr_label="$4"; fmr_try=1
-	while [ "$fmr_try" -le 3 ]; do
-		info "${fmr_label}尝试 ${fmr_try}/3：$fmr_url"
-		if fetch_once "$fmr_url" "$fmr_out" && plausible_file "$fmr_out" "$fmr_kind"; then return 0; fi
-		[ "$fmr_try" -lt 3 ] && sleep 2
+	FMR_FAST=0; fmr_max=3
+	while [ "$fmr_try" -le "$fmr_max" ]; do
+		info "${fmr_label}尝试 ${fmr_try}/${fmr_max}：$fmr_url"
+		if fetch_once "$fmr_url" "$fmr_out"; then
+			if plausible_file "$fmr_out" "$fmr_kind"; then return 0; fi
+			FMR_FAST=1; break
+		fi
+		case "${FO_HTTP:-000}:${FO_RC:-1}" in
+			403:*|429:*|404:*|410:*|*:6) FMR_FAST=1; break ;;
+			*:35|*:60) fmr_max=2 ;;
+		esac
+		[ "$fmr_try" -lt "$fmr_max" ] && sleep 2
 		fmr_try=$((fmr_try + 1))
 	done
+	rm -f -- "$fmr_out"
 	return 1
 }
 
 fetch_url() {
 	fu_url="$1"; fu_out="$2"; fu_kind="${3:-file}"
+	case "$fu_url" in
+		https://api.github.com/*) fu_group=api; fu_list="$GITHUB_API_PROXIES"; fu_preferred="$API_PROXY_LAST"; fu_skip="$API_PROXY_SKIP" ;;
+		*) fu_group=file; fu_list="$GITHUB_PROXIES"; fu_preferred="$FILE_PROXY_LAST"; fu_skip="$FILE_PROXY_SKIP" ;;
+	esac
 	fu_round=1
 	while [ "$fu_round" -le "$DOWNLOAD_ROUNDS" ]; do
-		key_info "下载轮次 ${fu_round}/${DOWNLOAD_ROUNDS}：直连优先，失败/低速后切换反代"
-		if fetch_method_retry "$fu_url" "$fu_out" "$fu_kind" "直连 "; then
-			ok "直连下载成功：$(basename "$fu_out")"; return 0
+		key_info "下载轮次 ${fu_round}/${DOWNLOAD_ROUNDS}：原始地址优先，失败/低速后切换反代"
+		if fetch_method_retry "$fu_url" "$fu_out" "$fu_kind" "原始地址 "; then
+			ok "原始地址下载成功：$(basename "$fu_out")"; return 0
 		fi
-		warn "直连连续 3 次失败、超时、持续低速或内容异常，开始轮换反代"
-		case "$fu_url" in
-			https://api.github.com/*) fu_list="$GITHUB_API_PROXIES" ;;
-			*) fu_list="$GITHUB_PROXIES" ;;
-		esac
-		for fu_proxy in $fu_list; do
+		warn "原始地址下载失败，开始轮换反代（HTTP ${FO_HTTP:-000}）"
+		fu_order="$fu_list"
+		case " $fu_list " in *" $fu_preferred "*) [ -z "$fu_preferred" ] || fu_order="$fu_preferred $fu_list" ;; esac
+		fu_seen=""
+		for fu_proxy in $fu_order; do
+			case " $fu_seen " in *" $fu_proxy "*) continue ;; esac
+			fu_seen="$fu_seen $fu_proxy"
+			if [ "$fu_round" -eq 1 ]; then
+				case " $fu_skip " in *" $fu_proxy "*) continue ;; esac
+			fi
 			fu_proxy_url="$(apply_proxy "$fu_proxy" "$fu_url")"
 			if fetch_method_retry "$fu_proxy_url" "$fu_out" "$fu_kind" "反代 ${fu_proxy} "; then
+				fu_new_skip=""
+				for fu_bad in $fu_skip; do [ "$fu_bad" = "$fu_proxy" ] || fu_new_skip="$fu_new_skip $fu_bad"; done
+				case "$fu_group" in api) API_PROXY_LAST="$fu_proxy"; API_PROXY_SKIP="$fu_new_skip" ;; file) FILE_PROXY_LAST="$fu_proxy"; FILE_PROXY_SKIP="$fu_new_skip" ;; esac
 				ok "反代下载成功：$fu_proxy"; return 0
 			fi
-			warn "反代连续 3 次失败或内容异常，迅速切换下一个节点：$fu_proxy"
+			if [ "$FMR_FAST" -eq 1 ]; then
+				case " $fu_skip " in *" $fu_proxy "*) ;; *) fu_skip="$fu_skip $fu_proxy" ;; esac
+				case "$fu_group" in api) API_PROXY_SKIP="$fu_skip" ;; file) FILE_PROXY_SKIP="$fu_skip" ;; esac
+			fi
+			warn "反代下载失败：$fu_proxy"
 		done
-		if [ "$fu_round" -lt "$DOWNLOAD_ROUNDS" ]; then
-			warn "本轮全部节点失败，2 秒后从直连开始下一轮"
-			sleep 2
-		fi
+		if [ "$fu_round" -lt "$DOWNLOAD_ROUNDS" ]; then sleep 2; fi
 		fu_round=$((fu_round + 1))
 	done
 	rm -f -- "$fu_out"
 	DOWNLOAD_FAILURES=$((DOWNLOAD_FAILURES + 1))
-	err "直连及全部反代连续 ${DOWNLOAD_ROUNDS} 轮失败：$fu_url，请稍后重试"
+	err "原始地址及反代连续 ${DOWNLOAD_ROUNDS} 轮失败：$fu_url，请稍后重试"
 	return 1
 }
 
