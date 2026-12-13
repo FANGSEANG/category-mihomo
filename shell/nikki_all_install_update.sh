@@ -44,8 +44,9 @@ DIRECT_MIN_KBPS="${DIRECT_MIN_KBPS:-64}"; DIRECT_SLOW_TIME="${DIRECT_SLOW_TIME:-
 DOWNLOAD_MAX_TIME="${DOWNLOAD_MAX_TIME:-900}"; WGET_MAX_TIME="${WGET_MAX_TIME:-$DOWNLOAD_MAX_TIME}"; DOWNLOAD_ROUNDS="${DOWNLOAD_ROUNDS:-3}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 
-# 同一组反代统一用于 GitHub Raw、API 与 Release 下载。
-GITHUB_PROXIES="${GITHUB_PROXIES:-https://gh.dpik.top/ https://gh.felicity.ac.cn/ https://gh.b52m.cn/ https://github-proxy.memory-echoes.cn/ https://gh.jasonzeng.dev/ https://github.dpik.top/ https://ghproxy.net/ https://gh-proxy.com/}"
+# GitHub API 与 Raw/Release 分开选择反代；保留环境变量自定义能力。
+GITHUB_PROXIES="${GITHUB_PROXIES:-https://gh-proxy.com/ https://ghfast.top/ https://gh-proxy.org/}"
+GITHUB_API_PROXIES="${GITHUB_API_PROXIES:-https://gh-proxy.com/ https://gh-proxy.org/}"
 
 NIKKI_REPO="nikkinikki-org/OpenWrt-nikki"; CORE_PATH="/usr/bin/mihomo"; NIKKI_INIT="/etc/init.d/nikki"
 NIKKI_APK_KEY="/etc/apk/keys/nikki.pem"; NIKKI_DIR="/etc/nikki"; RUN_DIR="/etc/nikki/run"
@@ -532,7 +533,10 @@ fetch_url() {
 			ok "直连下载成功：$(basename "$fu_out")"; return 0
 		fi
 		warn "直连连续 3 次失败、超时、持续低速或内容异常，开始轮换反代"
-		fu_list="$GITHUB_PROXIES"
+		case "$fu_url" in
+			https://api.github.com/*) fu_list="$GITHUB_API_PROXIES" ;;
+			*) fu_list="$GITHUB_PROXIES" ;;
+		esac
 		for fu_proxy in $fu_list; do
 			fu_proxy_url="$(apply_proxy "$fu_proxy" "$fu_url")"
 			if fetch_method_retry "$fu_proxy_url" "$fu_out" "$fu_kind" "反代 ${fu_proxy} "; then
