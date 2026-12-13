@@ -1,0 +1,74 @@
+name: Update Tailscale STUN IP
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    paths:
+      - '.github/workflows/update-tailscale-ip.yml'
+permissions:
+  contents: write
+concurrency:
+  group: tailscale-ip-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and validate rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --max-time 60 https://controlplane.tailscale.com/derpmap/default -o /tmp/derpmap.json
+          python3 - <<'PY'
+          import json, ipaddress, pathlib, socket
+          data = json.loads(pathlib.Path('/tmp/derpmap.json').read_text())
+          addresses = set()
+          for region in data['Regions'].values():
+              for node in region['Nodes']:
+                  if node.get('STUNPort', 0) not in (0, 3478):
+                      continue
+                  for key, family, version in [('IPv4', socket.AF_INET, 4), ('IPv6', socket.AF_INET6, 6)]:
+                      value = node.get(key, '')
+                      if value == 'none':
+                          continue
+                      if value:
+                          candidates = [value]
+                      else:
+                          candidates = [x[4][0] for x in socket.getaddrinfo(node['HostName'], 3478, family, socket.SOCK_DGRAM)]
+                      for candidate in candidates:
+                          ip = ipaddress.ip_address(candidate)
+                          if ip.version != version or not ip.is_global:
+                              raise ValueError(f'Unexpected address: {candidate}')
+                          addresses.add(ip)
+          if len(addresses) < 10 or {x.version for x in addresses} != {4, 6}:
+              raise ValueError('Incomplete DERP map')
+          lines = [f'{ip}/{ip.max_prefixlen}' for ip in sorted(addresses, key=lambda x: (x.version, int(x)))]
+          p = pathlib.Path('rules')
+          p.mkdir(exist_ok=True)
+          (p/'tailscale-ip.txt').write_text('\n'.join(lines)+'\n')
+          (p/'tailscale-ip.yaml').write_text('payload:\n'+''.join(f'  - {line}\n' for line in lines))
+          PY
+      - name: Convert to MRS
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://api.github.com/repos/MetaCubeX/mihomo/releases/latest -o /tmp/mihomo-release.json
+          url=$(python3 -c 'import json; a=json.load(open("/tmp/mihomo-release.json"))["assets"]; print(next(x["browser_download_url"] for x in a if x["name"].startswith("mihomo-linux-amd64-compatible-") and x["name"].endswith(".gz")))')
+          curl -fsSL --retry 3 "$url" -o /tmp/mihomo.gz
+          gzip -dc /tmp/mihomo.gz > /tmp/mihomo
+          chmod +x /tmp/mihomo
+          /tmp/mihomo convert-ruleset ipcidr text rules/tailscale-ip.txt rules/tailscale-ip.mrs
+          test -s rules/tailscale-ip.mrs
+      - name: Publish changed rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add rules/tailscale-ip.txt rules/tailscale-ip.yaml rules/tailscale-ip.mrs
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Update Tailscale STUN IP rules'
+          git push
