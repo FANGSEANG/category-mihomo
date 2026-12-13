@@ -1,5 +1,5 @@
 # 代理补充列表
-# Generated from rule/Custom_Direct.list
+# Generated from rule/Custom_Proxy.list
 # REPO: https://github.com/Aethersailor/Custom_OpenClash_Rules
 # SOURCE: https://github.com/Aethersailor/Custom_OpenClash_Rules/blob/main/rule/Custom_Proxy.list
 
@@ -11,21 +11,22 @@
 # 域名后缀匹配
 DOMAIN-SUFFIX,qichiyu.com
 
-# 域名关键字匹配
-DOMAIN-KEYWORD,1e100
+# Google 基础设施
+DOMAIN-SUFFIX,1e100.net
 
 # 国外DNS
 DOMAIN-SUFFIX,dns.google
-DOMAIN-SUFFIX,1dot1dot1dot1.cloudflare-dns.com
 DOMAIN-SUFFIX,dot.sb
+DOMAIN-SUFFIX,doh.sb
 DOMAIN-SUFFIX,dns.umbrella.com
 DOMAIN-SUFFIX,dns.quad9.net
-DOMAIN-SUFFIX,dns.google
 DOMAIN-SUFFIX,cloudflare-dns.com
 DOMAIN-SUFFIX,doh.dns.sb
 DOMAIN-SUFFIX,doh.opendns.com
-DOMAIN-SUFFIX,dns.quad9.net
-DOMAIN-SUFFIX,hk-hkg.doh.sb
+DOMAIN-SUFFIX,dns.opendns.com
+DOMAIN-SUFFIX,one.one.one.one
+DOMAIN-SUFFIX,dns.adguard-dns.com
+DOMAIN-SUFFIX,dns.adguard.com
 IP-CIDR,101.102.103.104/32,no-resolve
 IP-CIDR,8.8.8.8/32,no-resolve
 IP-CIDR,8.8.4.4/32,no-resolve
@@ -44,18 +45,30 @@ IP-CIDR,94.140.15.16/32,no-resolve
 IP-CIDR,185.222.222.222/32,no-resolve
 IP-CIDR,45.11.45.11/32,no-resolve
 
+# 国外 DNS IPv6（仅单个解析器地址）
+IP-CIDR6,2001:4860:4860::8888/128,no-resolve
+IP-CIDR6,2001:4860:4860::8844/128,no-resolve
+IP-CIDR6,2606:4700:4700::1111/128,no-resolve
+IP-CIDR6,2606:4700:4700::1001/128,no-resolve
+IP-CIDR6,2620:fe::fe/128,no-resolve
+IP-CIDR6,2620:fe::9/128,no-resolve
+IP-CIDR6,2620:119:35::35/128,no-resolve
+IP-CIDR6,2620:119:53::53/128,no-resolve
+IP-CIDR6,2a10:50c0::ad1:ff/128,no-resolve
+IP-CIDR6,2a10:50c0::ad2:ff/128,no-resolve
+IP-CIDR6,2a09::/128,no-resolve
+IP-CIDR6,2a11::/128,no-resolve
+
 # OpenClash 首页 IP 地址探测
 DOMAIN-SUFFIX,ip.sb
 DOMAIN-SUFFIX,ipify.org
 # GooglePlay 相关
-DOMAIN-SUFFIX,services.googleapis.cn
 DOMAIN-SUFFIX,clientservices.googleapis.com
 DOMAIN-SUFFIX,googleapis.cn
 DOMAIN-SUFFIX,xn--ngstr-lra8j.com
 # Google 相关
 DOMAIN-SUFFIX,mtalk.google.com
-# PS5 STUN
-DOMAIN-SUFFIX,stun.playstation.net
+# PS5 STUN 已迁移至 NAT_Penetration.list（DIRECT）
 # 嵌入式相关
 DOMAIN-SUFFIX,platformio.org
 DOMAIN-SUFFIX,arduino.cc
