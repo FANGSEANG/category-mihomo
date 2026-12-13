@@ -91,7 +91,7 @@ DOMAIN-REGEX,^dl-[A-Za-z0-9-]+\.mypikpak\.com$
 # 赛睿官网，可以直连访问获取最新的驱动程序和固件更新
 DOMAIN-SUFFIX,steelseries.com
 # ip查询
-DOMAIN,api.ipify.org
+#DOMAIN,api.ipify.org # 已由 Custom_Proxy 统一代理；直连检测使用 ifconfig.co 等
 # NewRelic数据上报，很多程序都包含了此功能用于开发者追踪错误，频繁上报者会使用很多流量故强制直连
 DOMAIN,bam.nr-data.net
 # sentry错误上报程序，很多程序都包含了此功能用于开发者追踪错误，频繁上报者会使用很多流量故强制直连
