@@ -1,4 +1,6 @@
 # 直连补充列表
+# 本文件为完整内核 DIRECT 规则；Classical_IP 为有效 IP 规则的兼容子集。
+# 不用于 route-exclude-address-set；NAT 穿透规则由 NAT_Penetration.list 维护。
 # 域名后缀匹配
 
 # ---------------------------------------
@@ -34,7 +36,7 @@ IP-CIDR,127.0.0.0/8,no-resolve
 #IP-CIDR,17.0.0.0/8,no-resolve #会强制苹果推送直连，暂时注释掉
 IP-CIDR,172.16.0.0/12,no-resolve
 IP-CIDR,192.168.0.0/16,no-resolve
-#IP-CIDR,198.18.0.0/16,no-resolve
+#IP-CIDR,198.18.0.0/16,no-resolve # Fake-IP 网段，不启用直连规则
 IP-CIDR,224.0.0.0/4,no-resolve
 IP-CIDR,::1/128,no-resolve
 IP-CIDR,fc00::/7,no-resolve
