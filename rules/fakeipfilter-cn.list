@@ -168,6 +168,10 @@ static.adtidy.org
 #瓦力UPS
 +.wallecube.com
 
+# Cloudflare Tunnel（直连 DNS）
++.argotunnel.com
++.cftunnel.com
+
 # STUN 国内
 +.stun.*.cn
 +.stun.*.*.cn
