@@ -99,6 +99,8 @@ DOMAIN,stun.radiojar.com
 DOMAIN,stun.sonetel.com
 DOMAIN,stun.hot-chilli.net
 DOMAIN,stun.fitauto.ru
+# PS5 STUN：保留真实 NAT 探测，避免强制代理
+DOMAIN-SUFFIX,stun.playstation.net
 
 # 当前解析到 192.0.2.42（TEST-NET 文档测试地址），疑似已经停用。
 # DOMAIN,stun.syncthing.net
