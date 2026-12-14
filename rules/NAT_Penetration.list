@@ -75,6 +75,10 @@ AND,((NETWORK,UDP),(SRC-PORT,9993))
 DOMAIN-SUFFIX,argotunnel.com
 DOMAIN-SUFFIX,cftunnel.com
 
+#cloudflare Tunnel自定义域名
+DOMAIN-SUFFIX,lintel.top
+DOMAIN-SUFFIX,emcoap500.com
+
 # 默认区域 IPv4
 # TCP 7844：HTTP/2
 # UDP 7844：QUIC
