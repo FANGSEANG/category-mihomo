@@ -49,7 +49,6 @@ AND,((NETWORK,UDP),(SRC-PORT,41641))
 AND,((NETWORK,UDP),(DST-PORT,40000))
 AND,((NETWORK,UDP),(SRC-PORT,40000))
 
-
 # =========================================================
 # ZeroTier
 # =========================================================
@@ -66,7 +65,6 @@ DOMAIN-SUFFIX,zerotier.com
 AND,((NETWORK,UDP),(DST-PORT,9993))
 AND,((NETWORK,UDP),(SRC-PORT,9993))
 
-
 # =========================================================
 # Cloudflare Tunnel
 # =========================================================
@@ -75,7 +73,7 @@ AND,((NETWORK,UDP),(SRC-PORT,9993))
 DOMAIN-SUFFIX,argotunnel.com
 DOMAIN-SUFFIX,cftunnel.com
 
-#cloudflare Tunnel自定义域名
+# Client access domains (legacy DIRECT fallback; YAML CF policy takes precedence)
 DOMAIN-SUFFIX,lintel.top
 DOMAIN-SUFFIX,emcoap500.com
 
@@ -112,5 +110,3 @@ DOMAIN-SUFFIX,stun.playstation.net
 # =========================================================
 # 预留：其他 NAT 穿透规则
 # =========================================================
-
-
