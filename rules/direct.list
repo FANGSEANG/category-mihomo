@@ -3,8 +3,6 @@
 # 不用于 route-exclude-address-set；NAT 穿透规则由 NAT_Pass.list 维护。
 # 域名后缀匹配
 
-# ---------------------------------------
-
 # 局域网相关（lan,私有地址等）
 DOMAIN-SUFFIX,acl4.ssr
 DOMAIN-SUFFIX,hiwifi.com
@@ -38,9 +36,9 @@ IP-CIDR,172.16.0.0/12,no-resolve
 IP-CIDR,192.168.0.0/16,no-resolve
 #IP-CIDR,198.18.0.0/16,no-resolve # Fake-IP 网段，不启用直连规则
 IP-CIDR,224.0.0.0/4,no-resolve
-IP-CIDR,::1/128,no-resolve
-IP-CIDR,fc00::/7,no-resolve
-IP-CIDR,fe80::/10,no-resolve
+IP-CIDR6,::1/128,no-resolve
+IP-CIDR6,fc00::/7,no-resolve
+IP-CIDR6,fe80::/10,no-resolve
 
 # ====== 国内测速直连 ======
 DOMAIN-SUFFIX,huaban.com
@@ -80,14 +78,14 @@ DOMAIN-SUFFIX,boc.hk
 # SSRDOG新域名
 #DOMAIN-SUFFIX,xf9pzeslxw.sbs
 
-#################### 科研网站，不允许代理访问
+# --- 科研网站，不允许代理访问 ---
 DOMAIN,ncbi.nlm.nih.gov
 DOMAIN-SUFFIX,crossref.org
 
 # PikPak download CDN（直连）
 DOMAIN-REGEX,^dl-[A-Za-z0-9-]+\.mypikpak\.com$
 
-#################### 杂项
+# --- 杂项 ---
 # 赛睿官网，可以直连访问获取最新的驱动程序和固件更新
 DOMAIN-SUFFIX,steelseries.com
 # ip查询
@@ -240,8 +238,6 @@ DOMAIN-SUFFIX,flingtrainer.com
 
 # 媒体类规则
 
-# ==============================================
-
 # Emby 小雅 相关
 DOMAIN-SUFFIX,ddsrem.com
 #DOMAIN-SUFFIX,ipinfo.io
@@ -307,8 +303,6 @@ DOMAIN-SUFFIX,657192.com
 # 影视站 / add by Telegram user: Feng Ninger / Date: 2025-08-11 11:55:42
 DOMAIN-SUFFIX,wlcdn88.com
 
-# ==============================================
-
 # 游戏类规则
 
 # 红警重聚 Reunion 2023
@@ -325,8 +319,6 @@ DOMAIN-SUFFIX,minor-api-os.hoyoverse.com
 
 # 微软模拟飞行2024
 DOMAIN-SUFFIX,sunrisecontent.akamaized.net
-
-# ==============================================
 
 # 软件类规则
 
@@ -354,8 +346,6 @@ IP-CIDR,47.246.103.0/24,no-resolve
 IP-CIDR,47.246.177.0/24,no-resolve
 IP-CIDR,47.246.180.0/24,no-resolve
 
-# ==============================================
-
 # 金融类
 
 # 汇丰香港，走代理会被风控 / add by Telegram user: victory / Date: 2025-09-20 08:35:06
@@ -371,14 +361,10 @@ DOMAIN-SUFFIX,bochk.com
 # 汇丰 / add by Telegram user: FengNinger / Date: 2025-12-14 10:04:00
 DOMAIN-SUFFIX,vv1865.com
 
-# ==============================================
-
 # 博客或个人网站
 
 # BLOG / add by Telegram user: rl / Date: 2025-08-26 20:20:13
 DOMAIN-SUFFIX,chenyuxia.com
-
-# ==============================================
 
 # 其他
 
@@ -451,8 +437,6 @@ DOMAIN-SUFFIX,sanligu.top
 # 华盛通 / add by Telegram user: 真怪誕呀 / Date: 2025-08-01 15:12:21
 DOMAIN-SUFFIX,vbkr.com
 
-# ==============================================
-
 # 机器人添加域名
 # 以下域名由用户通过机器人添加，无备案且 NS 不属于中国大陆，或解析结果不属于中国大陆，或属于 .cn/.top 域名
 
@@ -479,11 +463,7 @@ DOMAIN-SUFFIX,code-relay.com
 # 安徽联通
 DOMAIN-SUFFIX,ahlt10010.com
 
-# =======================================
 # 以下是应当直连的冷门国内域名规则
-# =======================================
 
-# ---------------------------------------
 # 以下是准备向 GeoSite 上游仓库提交 PR 的国内冷门域名，收录后会注释对应内容
-# ---------------------------------------
 # 以下域名待提交 PR
