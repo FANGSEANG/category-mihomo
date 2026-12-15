@@ -1,6 +1,6 @@
 # 直连补充列表
 # 本文件为完整内核 DIRECT 规则；Classical_IP 为有效 IP 规则的兼容子集。
-# 不用于 route-exclude-address-set；NAT 穿透规则由 NAT_Penetration.list 维护。
+# 不用于 route-exclude-address-set；NAT 穿透规则由 NAT_Pass.list 维护。
 # 域名后缀匹配
 
 # ---------------------------------------
@@ -31,7 +31,7 @@ DOMAIN,setmeup.arubanetworks.com
 DOMAIN,www.asusrouter.com
 IP-CIDR,0.0.0.0/8,no-resolve
 IP-CIDR,10.0.0.0/8,no-resolve
-#IP-CIDR,100.64.0.0/10,no-resolve #在NAT_Penetration.list也有，此处注释掉
+#IP-CIDR,100.64.0.0/10,no-resolve #在NAT_Pass.list也有，此处注释掉
 IP-CIDR,127.0.0.0/8,no-resolve
 #IP-CIDR,17.0.0.0/8,no-resolve #会强制苹果推送直连，暂时注释掉
 IP-CIDR,172.16.0.0/12,no-resolve
@@ -59,7 +59,7 @@ DOMAIN-SUFFIX,unicomtest.cn
 #DOMAIN-SUFFIX,xn--ngstr-lra8j.com
 
 # NTP时间校准服务
-DST-PORT,123
+AND,((NETWORK,UDP),(DST-PORT,123))
 
 # 银行 / 金融 / 支付：避免代理出口触发风控
 # 泰国开泰银行，如果走代理，会被风控
@@ -137,21 +137,13 @@ DOMAIN-SUFFIX,phoenixcontact.com
 DOMAIN-SUFFIX,mouser.cn
 
 #-----以下额外补充------#
-# Generated from rule/Custom_Direct.list
-# REPO: https://github.com/Aethersailor/Custom_OpenClash_Rules
-# SOURCE: https://github.com/Aethersailor/Custom_OpenClash_Rules/blob/main/rule/Custom_Direct.list
-
-# NAME: Custom_Direct
-# AUTHOR: Aethersailor
-# REPO: https://github.com/Aethersailor/Custom_OpenClash_Rules
-# 强制直连域名列表，来自个人收集
-
+# Upstream supplement: Aethersailor/Custom_OpenClash_Rules (Custom_Direct.list)
 
 # ImmortalWrt 相关
 DOMAIN-SUFFIX,immortalwrt.org
 #DOMAIN-SUFFIX,kyarucloud.moe
 
-# Cloudflare Tunnel （已经迁移到NAT_Penetration.list中，此处注释掉）
+# Cloudflare Tunnel （已经迁移到NAT_Pass.list中，此处注释掉）
 #DOMAIN-SUFFIX,argotunnel.com
 #DOMAIN-SUFFIX,cftunnel.com
 #IP-CIDR,198.41.192.0/24,no-resolve
@@ -487,7 +479,6 @@ DOMAIN-SUFFIX,code-relay.com
 # 安徽联通
 DOMAIN-SUFFIX,ahlt10010.com
 
-
 # =======================================
 # 以下是应当直连的冷门国内域名规则
 # =======================================
@@ -496,4 +487,3 @@ DOMAIN-SUFFIX,ahlt10010.com
 # 以下是准备向 GeoSite 上游仓库提交 PR 的国内冷门域名，收录后会注释对应内容
 # ---------------------------------------
 # 以下域名待提交 PR
-
