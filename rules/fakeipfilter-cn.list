@@ -1,5 +1,5 @@
 # Fake-IP 真实 IP 例外规则集（国内直连 DNS）
-# 适用于需要真实 IP 且适合国内直连 DNS 解析的域名
+# 国内服务及适合本地直连解析的境外服务；兼顾 CDN 调度与真实 IP 兼容性。
 # DNS 解析路径不等于业务流量出口；实际出站还受 TUN 底层绕过及 Rules 影响。
 
 # LAN / 私有域
@@ -78,6 +78,9 @@ app.yinxiang.com
 *.10099.com.cn
 *.microdone.cn
 *.jegotrip.com.cn
+
+# 华医通登录兼容性
++.cd120.info
 
 # QQ / 微信登录
 localhost.ptlogin2.qq.com
