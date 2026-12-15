@@ -68,7 +68,7 @@ DOMAIN-SUFFIX,googleapis.cn
 DOMAIN-SUFFIX,xn--ngstr-lra8j.com
 # Google 相关
 DOMAIN-SUFFIX,mtalk.google.com
-# PS5 STUN 已迁移至 NAT_Penetration.list（DIRECT）
+# PS5 STUN 已迁移至 NAT_Pass.list（DIRECT）
 # 嵌入式相关
 DOMAIN-SUFFIX,platformio.org
 DOMAIN-SUFFIX,arduino.cc
