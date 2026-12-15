@@ -1,4 +1,6 @@
-# DNS real-IP exceptions; domestic direct DNS. Not a traffic routing list.
+# Fake-IP 真实 IP 例外规则集（国内直连 DNS）
+# 适用于需要真实 IP 且适合国内直连 DNS 解析的域名
+# DNS 解析路径不等于业务流量出口；实际出站还受 TUN 底层绕过及 Rules 影响。
 
 # LAN / 私有域
 *
@@ -60,7 +62,7 @@ app.yinxiang.com
 +.cmbimg.com
 +.fintechabchina.com
 
-# 境外银行 / 金融 / 支付（业务流量必须 DIRECT，DNS 使用国内直连 DoH）
+# 境外银行 / 金融 / 支付（国内直连 DoH 解析）
 +.kasikornbank.com
 +.hsbc.com.hk
 +.hsbc.com
