@@ -22,7 +22,7 @@ shark007.net
 production.cloudflare.docker.com
 +.r2.cloudflarestorage.com
 
-# NTP
+# NTP（与国内例外存在部分通配重叠；DNS 优先级需由主配置及实际内核验证）
 time-ios.apple.com
 +.pool.ntp.org
 time.*.com
@@ -44,7 +44,7 @@ ntp5.*.com
 ntp6.*.com
 ntp7.*.com
 
-# STUN
+# STUN（仅用于真实 IP 例外及 DNS 策略，不代表业务流量强制直连）
 +.stun.*.*
 +.stun.*.*.*
 +.stun.*.*.*.*
