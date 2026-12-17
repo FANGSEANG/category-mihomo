@@ -10,11 +10,10 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DOMAIN_FILES = {"fakeip-filter.list", "fakeipfilter-cn.list", "fakeipfilter-!cn.list"}
+DOMAIN_FILES = {"fakeipfilter-cn.list", "fakeipfilter-!cn.list"}
 REQUIRED = DOMAIN_FILES | {
     "direct.list", "proxy.list", "NAT_Pass.list", "Apple_APNs.list",
     "tailscale-ip.list", "tailscale-ip.txt", "tailscale-ip.yaml",
-    "Custom_Direct_Classical_IP.yaml",
 }
 
 
@@ -231,7 +230,6 @@ def validate(root, verbose=False):
     for name, parser, is_yaml in (
         ("tailscale-ip.txt", cidr_only, False),
         ("tailscale-ip.yaml", cidr_only, True),
-        ("Custom_Direct_Classical_IP.yaml", classical, True),
     ):
         path = rules / name
         if path.is_file():
@@ -253,11 +251,6 @@ def validate(root, verbose=False):
             n.prefixlen != n.max_prefixlen or not n.network_address.is_global for n in nets
         ):
             errors.append("tailscale-ip.txt: expected public single-host IPv4 and IPv6 entries")
-    if "direct.list" in entries and "Custom_Direct_Classical_IP.yaml" in entries:
-        expected = {e.key for e in entries["direct.list"] if e.key[0] in {"IP-CIDR", "IP-CIDR6"}}
-        actual = {e.key for e in entries["Custom_Direct_Classical_IP.yaml"]}
-        if expected != actual:
-            errors.append("Custom_Direct_Classical_IP.yaml differs from the standalone IP rules in direct.list")
     warnings.extend(cross_route_conflicts(
         entries.get("direct.list", []) + entries.get("NAT_Pass.list", []),
         entries.get("proxy.list", []),
