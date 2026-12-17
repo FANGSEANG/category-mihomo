@@ -1,9 +1,13 @@
-# 直连补充列表
-# 本文件为完整内核 DIRECT 规则；Classical_IP 为有效 IP 规则的兼容子集。
-# 不用于 route-exclude-address-set；NAT 穿透规则由 NAT_Pass.list 维护。
-# 域名后缀匹配
+# =========================================================
+# Custom_Direct / 自定义直连规则
+# behavior: classical | format: text
+# 主配置：RULE-SET,Custom_Direct,DIRECT
+# 不用于 route-exclude-address-set；NAT 穿透由 NAT_Pass.list 维护。
+# 先维护自用规则；上游参考条目统一保留在文件后部。
+# =========================================================
+# 第一部分：自维护规则
 
-# 局域网相关（lan,私有地址等）
+# 01. 局域网、路由器管理与私有地址
 DOMAIN-SUFFIX,acl4.ssr
 DOMAIN-SUFFIX,hiwifi.com
 DOMAIN-SUFFIX,ip6-localhost
@@ -24,7 +28,7 @@ DOMAIN-SUFFIX,tplogin.cn
 DOMAIN-SUFFIX,wifi.cmcc
 DOMAIN-SUFFIX,zte.home
 DOMAIN,instant.arubanetworks.com
-DOMAIN,router.asus.com
+# DOMAIN,router.asus.com 已由下方 DOMAIN-SUFFIX,asus.com 覆盖
 DOMAIN,setmeup.arubanetworks.com
 DOMAIN,www.asusrouter.com
 IP-CIDR,0.0.0.0/8,no-resolve
@@ -40,8 +44,7 @@ IP-CIDR6,::1/128,no-resolve
 IP-CIDR6,fc00::/7,no-resolve
 IP-CIDR6,fe80::/10,no-resolve
 
-# ====== 国内测速直连 ======
-DOMAIN-SUFFIX,huaban.com
+# 02. 国内运营商及宽带测速
 DOMAIN-SUFFIX,huaban-speedtest.com
 
 DOMAIN-SUFFIX,10010.com
@@ -52,14 +55,10 @@ DOMAIN-SUFFIX,ctyun.cn
 DOMAIN-SUFFIX,telecomtest.cn
 DOMAIN-SUFFIX,unicomtest.cn
 
-# 谷歌商店下载
-#DOMAIN-SUFFIX,googleapis.cn
-#DOMAIN-SUFFIX,xn--ngstr-lra8j.com
-
-# NTP时间校准服务
+# 03. NTP 时间同步
 AND,((NETWORK,UDP),(DST-PORT,123))
 
-# 银行 / 金融 / 支付：避免代理出口触发风控
+# 04. 银行、金融与支付（保持原有直连范围，避免风控）
 # 泰国开泰银行，如果走代理，会被风控
 DOMAIN-SUFFIX,kasikornbank.com
 # 香港渣打银行
@@ -75,47 +74,11 @@ DOMAIN-SUFFIX,mastercard.com
 DOMAIN-SUFFIX,boc.com.hk
 DOMAIN-SUFFIX,boc.hk
 
-# SSRDOG新域名
-#DOMAIN-SUFFIX,xf9pzeslxw.sbs
-
-# --- 科研网站，不允许代理访问 ---
-DOMAIN,ncbi.nlm.nih.gov
-DOMAIN-SUFFIX,crossref.org
-
-# PikPak download CDN（直连）
-DOMAIN-REGEX,^dl-[A-Za-z0-9-]+\.mypikpak\.com$
-
-# --- 杂项 ---
-# 赛睿官网，可以直连访问获取最新的驱动程序和固件更新
-DOMAIN-SUFFIX,steelseries.com
-# ip查询
-#DOMAIN,api.ipify.org # 已由 Custom_Proxy 统一代理；直连检测使用 ifconfig.co 等
-# NewRelic数据上报，很多程序都包含了此功能用于开发者追踪错误，频繁上报者会使用很多流量故强制直连
-DOMAIN,bam.nr-data.net
-# sentry错误上报程序，很多程序都包含了此功能用于开发者追踪错误，频繁上报者会使用很多流量故强制直连
-DOMAIN-SUFFIX,sentry.io
-# CDN
-DOMAIN-SUFFIX,qing-yu.top
-# 华医通使用的域名后缀，Fakeip可能导致登录失败的问题
-DOMAIN-SUFFIX,cd120.info
-# HASS.Agent客户端使用的MQTT服务器
-DOMAIN,mqtt.xbase.cloud
-# 多亲域名，用于多亲系列手机守护软件
-DOMAIN-SUFFIX,duoqin.com
-# teamspeak语音聊天
-DOMAIN-SUFFIX,tmspk.net
-# teamspeak语音聊天
-DOMAIN-SUFFIX,teamspeak.com
-# teamspeak服务器列表
-DOMAIN-SUFFIX,myteamspeak.com
-
-# 其他分类
-DOMAIN-SUFFIX,cn.bing.com
+# 05. 工业自动化、工控品牌及采购平台
 DOMAIN-SUFFIX,vipmro.com
 DOMAIN-SUFFIX,0so.com
 DOMAIN-SUFFIX,tilldream.com
 DOMAIN-SUFFIX,mall.abb.com.cn
-DOMAIN-SUFFIX,qcc.com
 DOMAIN-SUFFIX,yoyik.com
 DOMAIN-SUFFIX,directindustry.com
 DOMAIN-SUFFIX,cn.element14.com
@@ -125,58 +88,112 @@ DOMAIN-SUFFIX,sick.com
 DOMAIN-SUFFIX,se.com
 DOMAIN-SUFFIX,ssy-web.com
 DOMAIN-SUFFIX,eltra-cn.com
-DOMAIN-SUFFIX,cloudflare-cn.com
 DOMAIN-SUFFIX,sensotech.com
-DOMAIN-SUFFIX,asus.com
-DOMAIN-SUFFIX,amd.com
 DOMAIN-SUFFIX,rls.si
 DOMAIN-SUFFIX,ulfatech.com
 DOMAIN-SUFFIX,phoenixcontact.com
 DOMAIN-SUFFIX,mouser.cn
 
+# 06. 科研、医疗、企业查询及生活服务
+DOMAIN,ncbi.nlm.nih.gov
+DOMAIN-SUFFIX,crossref.org
+
+# 华医通使用的域名后缀，Fakeip可能导致登录失败的问题
+DOMAIN-SUFFIX,cd120.info
+
+DOMAIN-SUFFIX,huaban.com
+
+DOMAIN-SUFFIX,qcc.com
+
+# 多亲域名，用于多亲系列手机守护软件
+DOMAIN-SUFFIX,duoqin.com
+
+DOMAIN-SUFFIX,cn.bing.com
+
+# 07. 硬件品牌、驱动及固件
+# 赛睿官网，可以直连访问获取最新的驱动程序和固件更新
+DOMAIN-SUFFIX,steelseries.com
+
+DOMAIN-SUFFIX,asus.com
+DOMAIN-SUFFIX,amd.com
+
+# 08. 下载、智能家居及语音通信
+# PikPak download CDN（直连）
+DOMAIN-REGEX,^dl-[A-Za-z0-9-]+\.mypikpak\.com$
+
+# HASS.Agent客户端使用的MQTT服务器
+DOMAIN,mqtt.xbase.cloud
+
+# TeamSpeak 语音及服务器列表
+DOMAIN-SUFFIX,tmspk.net
+DOMAIN-SUFFIX,teamspeak.com
+DOMAIN-SUFFIX,myteamspeak.com
+
+# 09. 应用遥测及 CDN 兼容
+# NewRelic数据上报，很多程序都包含了此功能用于开发者追踪错误，频繁上报者会使用很多流量故强制直连
+DOMAIN,bam.nr-data.net
+# sentry错误上报程序，很多程序都包含了此功能用于开发者追踪错误，频繁上报者会使用很多流量故强制直连
+DOMAIN-SUFFIX,sentry.io
+# CDN
+DOMAIN-SUFFIX,qing-yu.top
+
+DOMAIN-SUFFIX,cloudflare-cn.com
+
+# 10. 已禁用的代理出口例外（保留说明）
+# 谷歌商店下载
+#DOMAIN-SUFFIX,googleapis.cn
+#DOMAIN-SUFFIX,xn--ngstr-lra8j.com
+
+# SSRDOG新域名
+#DOMAIN-SUFFIX,xf9pzeslxw.sbs
+
+# ip查询
+#DOMAIN,api.ipify.org # 已由 Custom_Proxy 统一代理；直连检测使用 ifconfig.co 等
+
 #-----以下额外补充------#
 # Upstream supplement: Aethersailor/Custom_OpenClash_Rules (Custom_Direct.list)
+# https://github.com/Aethersailor/Custom_OpenClash_Rules/blob/main/rule/Custom_Direct.list
+# 按需选取，保留已有规则与来源；不自动全量追更。
 
+# 01. 路由器固件及系统工具
 # ImmortalWrt 相关
 DOMAIN-SUFFIX,immortalwrt.org
 #DOMAIN-SUFFIX,kyarucloud.moe
 
-# Cloudflare Tunnel （已经迁移到NAT_Pass.list中，此处注释掉）
-#DOMAIN-SUFFIX,argotunnel.com
-#DOMAIN-SUFFIX,cftunnel.com
-#IP-CIDR,198.41.192.0/24,no-resolve
-#IP-CIDR,198.41.200.0/24,no-resolve
-#DST-PORT,7844
+# FinalShell
+IP-CIDR,5.5.5.5/32,no-resolve
 
-# GitHub 反代 CDN
+# UniGetUI
+DOMAIN-SUFFIX,powershellgallery.com
+
+# 02. GitHub 镜像与反代
 DOMAIN-SUFFIX,gh-proxy.com
-DOMAIN-SUFFIX,gh.con.sh
 DOMAIN-SUFFIX,gh-proxy.org
+DOMAIN-SUFFIX,gh.b52m.cn
+DOMAIN-SUFFIX,gh.con.sh
 DOMAIN-SUFFIX,gh.ddlc.top
+DOMAIN-SUFFIX,gh.dpik.top
+DOMAIN-SUFFIX,gh.felicity.ac.cn
+DOMAIN-SUFFIX,gh.jasonzeng.dev
 DOMAIN-SUFFIX,gh.llkk.cc
 DOMAIN-SUFFIX,ghfast.top
 DOMAIN-SUFFIX,ghp.ci
 DOMAIN-SUFFIX,ghproxy.cc
 DOMAIN-SUFFIX,ghproxy.cfd
+DOMAIN-SUFFIX,ghproxy.net
 DOMAIN-SUFFIX,ghps.cc
 DOMAIN-SUFFIX,git.886.be
+DOMAIN-SUFFIX,github-proxy.memory-echoes.cn
 DOMAIN-SUFFIX,github.abskoop.workers.dev
 DOMAIN-SUFFIX,github.boki.moe
+DOMAIN-SUFFIX,github.dpik.top
 DOMAIN-SUFFIX,github.moeyy.xyz
 DOMAIN-SUFFIX,github.site
 DOMAIN-SUFFIX,github.store
 DOMAIN-SUFFIX,hub.gitmirror.com
-DOMAIN-SUFFIX,jsdelivr.com
-DOMAIN-SUFFIX,jsdelivr.net
 DOMAIN-SUFFIX,kgithub.com
-DOMAIN-SUFFIX,gh.dpik.top
-DOMAIN-SUFFIX,gh.felicity.ac.cn
-DOMAIN-SUFFIX,gh.b52m.cn
-DOMAIN-SUFFIX,github-proxy.memory-echoes.cn
-DOMAIN-SUFFIX,gh.jasonzeng.dev
-DOMAIN-SUFFIX,github.dpik.top
-DOMAIN-SUFFIX,ghproxy.net
 
+# 03. Docker 与 Hugging Face 镜像
 # Docker 反代 CDN
 DOMAIN-SUFFIX,docker.1panel.live
 DOMAIN-SUFFIX,docker.kejilion.pro
@@ -192,9 +209,16 @@ DOMAIN-SUFFIX,registry.dockermirror.com
 # Hugging Face 镜像
 DOMAIN-SUFFIX,hf-mirror.com
 
-# DDNS
-DOMAIN-KEYWORD,synology
-DOMAIN-KEYWORD,quickconnect
+# 04. NAS、DDNS 及 IP 查询
+# 原关键词范围过宽，使用明确官方域名后缀；如遇遗漏按实际日志补充。
+# DOMAIN-KEYWORD,synology
+# DOMAIN-KEYWORD,quickconnect
+DOMAIN-SUFFIX,synology.com
+DOMAIN-SUFFIX,synology.cn
+DOMAIN-SUFFIX,synology.me
+DOMAIN-SUFFIX,quickconnect.to
+DOMAIN-SUFFIX,quickconnect.cn
+
 DOMAIN-SUFFIX,checkip.dyndns.org
 DOMAIN-SUFFIX,checkipv6.dyndns.org
 DOMAIN-SUFFIX,ifconfig.co
@@ -206,26 +230,20 @@ DOMAIN-SUFFIX,ip6.seeip.org
 DOMAIN-SUFFIX,kit327.com
 DOMAIN-SUFFIX,members.3322.org
 
+#DOMAIN-SUFFIX,ipinfo.io
+
+# 05. Windows 连通性检测与 NTP Pool
 # Windows 网络连接探测
 DOMAIN-SUFFIX,msftconnecttest.com
 DOMAIN-SUFFIX,msftncsi.com
 
+# NTP Pool Project
+DOMAIN-SUFFIX,pool.ntp.org
+
+# 06. 软件及硬件服务
 # Kaspersky
 DOMAIN-SUFFIX,kaspersky.com
 DOMAIN-SUFFIX,kaspersky-labs.com
-
-# Akamai CDN
-DOMAIN-SUFFIX,akamaihd.net
-DOMAIN-SUFFIX,akamaized.net
-
-# FinalShell
-IP-CIDR,5.5.5.5/32,no-resolve
-
-# UniGetUI
-DOMAIN-SUFFIX,powershellgallery.com
-
-# NTP Pool Project
-DOMAIN-SUFFIX,pool.ntp.org
 
 # Dell
 DOMAIN-SUFFIX,dell.com
@@ -236,11 +254,34 @@ DOMAIN-SUFFIX,rewards.bing.com
 # FLiNG Trainer
 DOMAIN-SUFFIX,flingtrainer.com
 
-# 媒体类规则
+# 软件及服务 / add by Telegram user: rl / Date: 2025-08-14 09:47:11
+DOMAIN-SUFFIX,adobe.com
+# easytier服务 / add by Telegram user: hvccff / Date: 2025-11-17 08:22:05
+DOMAIN-SUFFIX,easytier.top
 
+# 爱普生打印机
+DOMAIN-SUFFIX,p01.epsonconnect.com
+# 蓝宝石显卡官网 / add by Telegram user: 💡💡 / Date: 2025-08-07 06:58:20
+DOMAIN-SUFFIX,sapphiretech.com
+
+# ios 固件下载
+DOMAIN-SUFFIX,iosgujian.com
+
+# x86Pi / add by Telegram user: Aethersailor / Date: 2025-09-08 12:03:12
+DOMAIN-SUFFIX,x86pi.com
+
+# 07. 公共 CDN（范围过宽，默认停用；明确的专用子域名保留）
+# 下列公共 CDN 可能覆盖多个应用，避免抢占精细分流规则。
+# DOMAIN-SUFFIX,akamaihd.net
+# DOMAIN-SUFFIX,akamaized.net
+# DOMAIN-SUFFIX,jsdelivr.com
+# DOMAIN-SUFFIX,jsdelivr.net
+# CDN / add by Telegram user: 𝓚𝓮𝓵𝓿𝓲𝓷𝓟 / Date: 2025-12-17 11:16:00
+# DOMAIN-SUFFIX,bunny.net
+
+# 08. 媒体、Emby、IPTV
 # Emby 小雅 相关
 DOMAIN-SUFFIX,ddsrem.com
-#DOMAIN-SUFFIX,ipinfo.io
 DOMAIN-SUFFIX,ggbond.org
 DOMAIN-SUFFIX,nn.ci
 DOMAIN-SUFFIX,wwwh.eu.org
@@ -303,8 +344,7 @@ DOMAIN-SUFFIX,657192.com
 # 影视站 / add by Telegram user: Feng Ninger / Date: 2025-08-11 11:55:42
 DOMAIN-SUFFIX,wlcdn88.com
 
-# 游戏类规则
-
+# 09. 游戏
 # 红警重聚 Reunion 2023
 IP-CIDR,108.174.48.100/32,no-resolve
 
@@ -320,19 +360,12 @@ DOMAIN-SUFFIX,minor-api-os.hoyoverse.com
 # 微软模拟飞行2024
 DOMAIN-SUFFIX,sunrisecontent.akamaized.net
 
-# 软件类规则
-
-# 软件及服务 / add by Telegram user: rl / Date: 2025-08-14 09:47:11
-DOMAIN-SUFFIX,adobe.com
-# easytier服务 / add by Telegram user: hvccff / Date: 2025-11-17 08:22:05
-DOMAIN-SUFFIX,easytier.top
-
-# 下载类
+# 10. BT / PT 下载
 # tracker
 DOMAIN,router.bittorrent.com
 
 # 馒头
-DOMAIN-KEYWORD,m-team
+# DOMAIN-KEYWORD,m-team # 范围过宽，保留明确域名
 DOMAIN-SUFFIX,m-team.cc
 DOMAIN-SUFFIX,m-team.io
 DOMAIN-SUFFIX,manfuz.co
@@ -340,14 +373,7 @@ DOMAIN-SUFFIX,manfuz.co
 # pt站劳教所 / add by Telegram user: kevin / Date: 2025-09-22 14:35:53
 DOMAIN-SUFFIX,ptlgs.org
 
-# 手机淘宝临时修复
-IP-CIDR,47.246.99.0/24,no-resolve
-IP-CIDR,47.246.103.0/24,no-resolve
-IP-CIDR,47.246.177.0/24,no-resolve
-IP-CIDR,47.246.180.0/24,no-resolve
-
-# 金融类
-
+# 11. 金融服务（全部保留原有直连规则）
 # 汇丰香港，走代理会被风控 / add by Telegram user: victory / Date: 2025-09-20 08:35:06
 DOMAIN-SUFFIX,hsbc.com.hk
 
@@ -361,12 +387,29 @@ DOMAIN-SUFFIX,bochk.com
 # 汇丰 / add by Telegram user: FengNinger / Date: 2025-12-14 10:04:00
 DOMAIN-SUFFIX,vv1865.com
 
-# 博客或个人网站
+# add by Telegram user: IllIllIlIl / Date: 2026-01-05 08:54:12
+DOMAIN-SUFFIX,cmbc.run
 
+# 华盛通 / add by Telegram user: 真怪誕呀 / Date: 2025-08-01 15:12:21
+DOMAIN-SUFFIX,vbkr.com
+
+# 12. 历史兼容规则（待复核，暂保持原有行为）
+# 手机淘宝临时修复
+IP-CIDR,47.246.99.0/24,no-resolve
+IP-CIDR,47.246.103.0/24,no-resolve
+IP-CIDR,47.246.177.0/24,no-resolve
+IP-CIDR,47.246.180.0/24,no-resolve
+
+# Cloudflare Tunnel （已经迁移到NAT_Pass.list中，此处注释掉）
+#DOMAIN-SUFFIX,argotunnel.com
+#DOMAIN-SUFFIX,cftunnel.com
+#IP-CIDR,198.41.192.0/24,no-resolve
+#IP-CIDR,198.41.200.0/24,no-resolve
+#DST-PORT,7844
+
+# 13. 推送、软件工具、博客及其他
 # BLOG / add by Telegram user: rl / Date: 2025-08-26 20:20:13
 DOMAIN-SUFFIX,chenyuxia.com
-
-# 其他
 
 # Server酱
 DOMAIN-SUFFIX,sct.ftqq.com
@@ -374,10 +417,7 @@ DOMAIN-SUFFIX,sct.ftqq.com
 DOMAIN-SUFFIX,ft07.com
 # 个人导航网站及游戏站点 / add by Telegram user: Char / Date: 2025-10-28 00:00:59
 DOMAIN-SUFFIX,cheshire.top
-# 爱普生打印机
-DOMAIN-SUFFIX,p01.epsonconnect.com
-# 蓝宝石显卡官网 / add by Telegram user: 💡💡 / Date: 2025-08-07 06:58:20
-DOMAIN-SUFFIX,sapphiretech.com
+
 # dnshe免费域名 / add by Telegram user: r / Date: 2026-01-14 17:48:56
 DOMAIN-SUFFIX,dnshe.com
 # add by Telegram user:  / Date: 2026-03-10 00:12:14
@@ -390,8 +430,7 @@ DOMAIN-SUFFIX,onetools.top
 DOMAIN-SUFFIX,alonginwind.to
 # 自用 / add by Telegram user: along / Date: 2026-01-31 19:37:29
 DOMAIN-SUFFIX,alonginwind.eu.org
-# ios 固件下载
-DOMAIN-SUFFIX,iosgujian.com
+
 # 复利笔记小程序 / add by Telegram user: 🥝🥝🥝混个脸熟 / Date: 2026-03-31 00:28:03
 DOMAIN-SUFFIX,fuyinkeji.top
 # add by Telegram user:  / Date: 2026-03-10 00:15:38
@@ -408,20 +447,17 @@ DOMAIN-SUFFIX,rayws.top
 DOMAIN-SUFFIX,a0d.top
 # aicoding / add by Telegram user: Makka / Date: 2025-12-27 10:11:32
 DOMAIN-SUFFIX,anyrouter.top
-# add by Telegram user: IllIllIlIl / Date: 2026-01-05 08:54:12
-DOMAIN-SUFFIX,cmbc.run
+
 # add by Telegram user: hlly / Date: 2026-01-06 22:51:31
 DOMAIN-SUFFIX,kcbd.top
-# CDN / add by Telegram user: 𝓚𝓮𝓵𝓿𝓲𝓷𝓟 / Date: 2025-12-17 11:16:00
-DOMAIN-SUFFIX,bunny.net
+
 # bark默认服务器的域名 / add by Telegram user: Shu / Date: 2025-11-15 18:41:59
 DOMAIN-SUFFIX,day.app
 # add by Telegram user: Aethersailor / Date: 2025-12-05 14:30:18
 DOMAIN-SUFFIX,xkkapk.com
 # add by Telegram user: y / Date: 2025-10-18 22:22:04
 DOMAIN-SUFFIX,tozi-cn.top
-# x86Pi / add by Telegram user: Aethersailor / Date: 2025-09-08 12:03:12
-DOMAIN-SUFFIX,x86pi.com
+
 # 精准定位 / add by Telegram user: 真怪誕呀 / Date: 2025-08-01 01:47:12
 DOMAIN-SUFFIX,webs.vc
 # 牛逼云无需富强官网 / add by Telegram user: 真怪誕呀 / Date: 2025-08-23 17:18:18
@@ -434,9 +470,8 @@ DOMAIN-SUFFIX,xn--4kq62z5rby2qupq9ub.top
 DOMAIN-SUFFIX,afuns.me
 # sanligu home lab / add by Telegram user: sanligu / Date: 2025-07-29 15:50:35
 DOMAIN-SUFFIX,sanligu.top
-# 华盛通 / add by Telegram user: 真怪誕呀 / Date: 2025-08-01 15:12:21
-DOMAIN-SUFFIX,vbkr.com
 
+# 14. 机器人补充与待收录的冷门国内域名
 # 机器人添加域名
 # 以下域名由用户通过机器人添加，无备案且 NS 不属于中国大陆，或解析结果不属于中国大陆，或属于 .cn/.top 域名
 
