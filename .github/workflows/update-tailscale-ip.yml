@@ -66,6 +66,8 @@ jobs:
           chmod +x /tmp/mihomo
           /tmp/mihomo convert-ruleset ipcidr text rules/tailscale-ip.txt rules/tailscale-ip.mrs
           test -s rules/tailscale-ip.mrs
+      - name: Validate generated rule sets
+        run: python3 scripts/validate_rules.py
       - name: Publish changed rules
         shell: bash
         run: |

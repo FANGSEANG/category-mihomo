@@ -1,0 +1,33 @@
+name: Validate rule sets
+on:
+  push:
+    paths:
+      - 'rules/**'
+      - 'scripts/validate_rules.py'
+      - 'scripts/test_validate_rules.py'
+      - '.github/workflows/validate-rules.yml'
+      - '.github/workflows/update-tailscale-ip.yml'
+  pull_request:
+    paths:
+      - 'rules/**'
+      - 'scripts/validate_rules.py'
+      - 'scripts/test_validate_rules.py'
+      - '.github/workflows/validate-rules.yml'
+      - '.github/workflows/update-tailscale-ip.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: python3 -m unittest discover -s scripts -p 'test_validate_rules.py'
+      - name: Validate text rules
+        run: python3 scripts/validate_rules.py
+      - name: Check generated MRS exists
+        run: test -s rules/tailscale-ip.mrs
