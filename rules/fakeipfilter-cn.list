@@ -45,7 +45,8 @@ ntp2.tencent.com
 ntp3.tencent.com
 ntp4.tencent.com
 ntp5.tencent.com
-cn.pool.ntp.org
+ntp.ntsc.ac.cn
++.cn.pool.ntp.org
 
 # 运营商一键登录
 id6.me
