@@ -2,22 +2,22 @@
 # 国内服务及适合本地直连解析的境外服务；兼顾 CDN 调度与真实 IP 兼容性。
 # DNS 解析路径不等于业务流量出口；实际出站还受 TUN 底层绕过及 Rules 影响。
 
-# LAN / 私有域
+# LAN / 私有域（* 仅匹配不带点的主机名；+. 覆盖根域及各级子域）
 *
 localhost
-*.lan
-*.localdomain
++.lan
++.localdomain
 *.example
 *.invalid
 *.localhost
 *.test
-*.local
-*.home.arpa
++.local
++.home.arpa
 *.direct
 PDC._msDCS.*.*
 DC._msDCS.*.*
 GC._msDCS.*.*
-*.router.asus.com
++.router.asus.com
 
 # 系统连通性检测
 captive.apple.com
