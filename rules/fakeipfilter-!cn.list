@@ -49,7 +49,6 @@ ntp7.*.com
 +.stun.*.*.*
 +.stun.*.*.*.*
 +.stun.*.*.*.*.*
-+.stun.*
 stun.*.*
 stun.*.*.*
 
