@@ -50,6 +50,10 @@ jobs:
           p.mkdir(exist_ok=True)
           (p/'tailscale-ip.txt').write_text('\n'.join(lines)+'\n')
           (p/'tailscale-ip.yaml').write_text('payload:\n'+''.join(f'  - {line}\n' for line in lines))
+          # Additional classical/text export; keep TXT, YAML and MRS as ipcidr formats.
+          header = "# NAME: Tailscale_STUN\n# REPO: https://github.com/FANGSEANG/category-mihomo\n# AUTO-GENERATED: .github/workflows/update-tailscale-ip.yml\n# SOURCE: https://controlplane.tailscale.com/derpmap/default\n# SCOPE: Public default-map STUN nodes on UDP 3478.\n# FORMAT: classical / text; no-resolve per IP rule.\n# CIDR entries do not restrict ports; combine with UDP 3478 for STUN-only matching.\n# For ipcidr providers and TUN route-exclude-address-set, use tailscale-ip.mrs.\n\n"
+          classical = [f'IP-CIDR{6 if ":" in line else ""},{line},no-resolve' for line in lines]
+          (p/'tailscale-ip.list').write_text(header+'\n'.join(classical)+'\n')
           PY
       - name: Convert to MRS
         shell: bash
@@ -68,7 +72,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add rules/tailscale-ip.txt rules/tailscale-ip.yaml rules/tailscale-ip.mrs
+          git add rules/tailscale-ip.txt rules/tailscale-ip.yaml rules/tailscale-ip.mrs rules/tailscale-ip.list
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Update Tailscale STUN IP rules'
           git push
